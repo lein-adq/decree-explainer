@@ -68,3 +68,19 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; }
   .header, .footer { padding-left: 20px; padding-right: 20px; }
   .page { padding: 28px 20px 40px; }
 }
+
+/* Citations, official text and references (decree page). */
+.cite-chip { font-family: var(--font-mono); font-size: 12.5px; color: var(--teal); background: var(--teal-tint);
+  padding: 2px 7px; border-radius: 6px; text-decoration: none; white-space: nowrap; }
+.cite-chip:hover { background: var(--teal); color: #fff; }
+.cite-fragment { margin: 6px 0 0; padding-left: 14px; border-left: 3px solid var(--line); font-size: 14px; color: var(--muted); }
+.texto-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.texto-chapter { margin: 10px 0 8px; font-size: 15px; color: var(--ink); }
+.texto-article { padding: 8px 10px; margin: -8px -10px; border-radius: 8px; scroll-margin-top: 24px; }
+.texto-article:target { background: var(--teal-tint); box-shadow: inset 3px 0 0 var(--teal); }
+.texto-article:target .texto-label { color: var(--teal); }
+.ref-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ref-chip { display: inline-block; font-family: var(--font-mono); font-size: 12.5px; color: var(--teal); background: var(--teal-tint);
+  padding: 5px 10px; border-radius: 6px; text-decoration: none; }
+.ref-unresolved { color: var(--muted); background: transparent; border: 1px dashed var(--stone); }
+.ref-warning { font-size: 12.5px; color: var(--amber-ink); }
