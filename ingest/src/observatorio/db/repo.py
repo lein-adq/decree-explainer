@@ -1,5 +1,10 @@
-"""Postgres access for the ingest pipeline. Every write runs in its own transaction."""
+"""Postgres access for the ingest pipeline.
 
+Every method runs in its own transaction, unless called inside `with repo.transaction():`,
+where all of them share one connection and commit (or roll back) together.
+"""
+
+from contextlib import contextmanager, nullcontext
 from importlib.resources import files
 from typing import Literal
 
@@ -13,9 +18,21 @@ from observatorio.models import Article, ExtractedText, ListingEntry, Reference,
 class Repo:
     def __init__(self, dsn: str):
         self.dsn = dsn
+        self._tx: psycopg.Connection | None = None
 
-    def _connect(self) -> psycopg.Connection:
+    def _connect(self):
+        if self._tx is not None:
+            return nullcontext(self._tx)
         return psycopg.connect(self.dsn, row_factory=dict_row)
+
+    @contextmanager
+    def transaction(self):
+        with psycopg.connect(self.dsn, row_factory=dict_row) as conn:
+            self._tx = conn
+            try:
+                yield
+            finally:
+                self._tx = None
 
     def apply_schema(self) -> None:
         sql = files("observatorio.db").joinpath("schema.sql").read_text(encoding="utf-8")
@@ -173,3 +190,34 @@ class Repo:
     def database_size_bytes(self) -> int:
         with self._connect() as conn:
             return conn.execute("select pg_database_size(current_database()) as size").fetchone()["size"]
+
+    def norm_state(self, gaceta_id: int) -> dict | None:
+        """text_status of the norm and the status of its ficha (None if it has none)."""
+        with self._connect() as conn:
+            return conn.execute(
+                """
+                select n.kind, n.text_status, f.status as ficha_status from norms n
+                left join fichas f using (gaceta_id) where n.gaceta_id = %s
+                """,
+                (gaceta_id,),
+            ).fetchone()
+
+    def incomplete_entries(self) -> list[ListingEntry]:
+        """Norms left pending by a failed run, and DS whose ficha is not verified."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                select n.gaceta_id, n.kind, n.number, n.decree_date, n.published_date, n.edition, n.summary
+                from norms n left join fichas f using (gaceta_id)
+                where n.text_status = 'pending'
+                   or (n.kind = 'DS' and n.text_status = 'ok' and (f.status is null or f.status <> 'verificada'))
+                order by n.number
+                """
+            ).fetchall()
+        return [ListingEntry(**r) for r in rows]
+
+    def verified_fichas(self) -> list[dict]:
+        with self._connect() as conn:
+            return conn.execute(
+                "select gaceta_id, ficha from fichas where status = 'verificada' order by gaceta_id"
+            ).fetchall()
