@@ -1,0 +1,36 @@
+name: ingest-daily
+on:
+  schedule:
+    - cron: "0 11 * * *" # 07:00 en La Paz (UTC-4)
+  workflow_dispatch:
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ANALYSIS_MODEL: ${{ vars.ANALYSIS_MODEL }}
+      CONTACT_URL: ${{ vars.CONTACT_URL }}
+      DB_SIZE_LIMIT_MB: ${{ vars.DB_SIZE_LIMIT_MB }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: OCR (Tesseract, español)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ingest/pyproject.toml
+      - run: pip install ./ingest
+      # Exit code 1 (any norm failed, or discovery failed) fails the job; GitHub emails the repo owner.
+      - name: Ingesta diaria
+        run: python -m observatorio daily
+      - name: Estado y reverificación de fichas
+        if: always()
+        run: python -m observatorio status --reverify
