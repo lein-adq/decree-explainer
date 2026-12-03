@@ -82,3 +82,18 @@ def test_listing_page_url_for_page_1_and_n():
         "https://gacetaoficialdebolivia.gob.bo/normas/listadonor/11",
         "https://gacetaoficialdebolivia.gob.bo/normas/listadonor/11/page:3",
     ]
+
+
+def test_client_does_not_retry_a_404():
+    # Seen in the backfill: cited norms whose PDF is missing cost ~15 s each in retries and backoff.
+    calls = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        return httpx.Response(404, text="Not Found")
+
+    client, _ = make_client(handler)
+    with pytest.raises(SourceUnavailable) as exc:
+        client.pdf(138993)
+    assert exc.value.status == 404
+    assert len(calls) == 1

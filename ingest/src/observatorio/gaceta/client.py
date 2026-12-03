@@ -62,6 +62,8 @@ class GacetaClient:
             if response.is_success:
                 return response
             status, detail = response.status_code, ""
+            if status == 404:  # permanent: retrying only adds backoff
+                break
         raise SourceUnavailable(url, status, detail)
 
     def listing_page(self, page: int) -> str:
