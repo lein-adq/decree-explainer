@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#17202A;background:#F6F4EE}
+a{color:#0B5C63}a:hover{color:#08434A}
+</style>
+</helmet>
+<div style="background:#F6F4EE;min-height:100%">
+<div style="background:#17202A;color:#E8E6DF;font-size:13px;padding:8px 32px;text-align:center">Sitio no oficial. El texto que rige es el publicado por la Gaceta Oficial de Bolivia.</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px 48px;border-bottom:1px solid #DDD8CB;background:#FFFFFF">
+<a href="Main.dc.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#17202A">
+<svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><rect x="3" y="3" width="24" height="24" rx="6" stroke="#0B5C63" stroke-width="2"/><path d="M9 10h12M9 15h12M9 20h7" stroke="#0B5C63" stroke-width="2" stroke-linecap="round"/></svg>
+<span style="font-family:'Source Serif 4',Georgia,serif;font-size:20px;font-weight:600">Observatorio de Decretos</span>
+</a>
+<nav style="display:flex;flex-wrap:wrap;gap:4px">
+<a href="Main.dc.html" style="padding:12px 14px;font-size:15px;font-weight:600;color:#17202A;text-decoration:none;border-bottom:2px solid #0B5C63">Inicio</a>
+<a href="#archivo" style="padding:12px 14px;font-size:15px;color:#55606B;text-decoration:none">Archivo</a>
+<a href="Comparador.dc.html" style="padding:12px 14px;font-size:15px;color:#55606B;text-decoration:none">Comparar</a>
+<a href="Chat.dc.html" style="padding:12px 14px;font-size:15px;color:#55606B;text-decoration:none">Preguntar</a>
+<a href="#acerca" style="padding:12px 14px;font-size:15px;color:#55606B;text-decoration:none">Acerca de</a>
+</nav>
+</div>
+
+<div style="max-width:1184px;margin:0 auto;padding:56px 48px 24px;box-sizing:border-box">
+<h1 style="margin:0 0 14px;font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:44px;line-height:1.15;max-width:760px">Qué dice cada decreto, con el texto a la vista</h1>
+<p style="margin:0 0 28px;font-size:18px;line-height:1.55;color:#55606B;max-width:680px">Recopilamos los decretos de la Gaceta Oficial de Bolivia y explicamos qué establecen, citando cada artículo. Sin opiniones y sin predicciones.</p>
+<form style="display:flex;flex-wrap:wrap;gap:12px;max-width:760px">
+<input type="search" aria-label="Buscar un decreto" placeholder="Número, fecha o palabra clave (ej. 5775, diésel, crédito)" style="flex:1 1 280px;height:48px;box-sizing:border-box;padding:0 16px;font:inherit;font-size:16px;border:1px solid #8A8574;border-radius:8px;background:#FFFFFF">
+<button type="button" style="height:48px;padding:0 28px;font:inherit;font-size:16px;font-weight:600;color:#FFFFFF;background:#0B5C63;border:0;border-radius:8px">Buscar</button>
+</form>
+<p style="margin:14px 0 0;font-size:14px;color:#55606B">Última actualización: 2 de diciembre de 2026 · Edición 2136NEC de la Gaceta</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:24px">
+<button type="button" style="min-height:44px;padding:0 18px;font:inherit;font-size:15px;font-weight:600;color:#FFFFFF;background:#17202A;border:1px solid #17202A;border-radius:999px">Todos</button>
+<button type="button" style="min-height:44px;padding:0 18px;font:inherit;font-size:15px;color:#17202A;background:#FFFFFF;border:1px solid #B9B3A3;border-radius:999px">Decretos Supremos</button>
+<button type="button" style="min-height:44px;padding:0 18px;font:inherit;font-size:15px;color:#17202A;background:#FFFFFF;border:1px solid #B9B3A3;border-radius:999px">Decretos Presidenciales</button>
+<button type="button" style="min-height:44px;padding:0 18px;font:inherit;font-size:15px;color:#17202A;background:#FFFFFF;border:1px solid #B9B3A3;border-radius:999px">Este mes</button>
+</div>
+</div>
+
+<div id="archivo" style="max-width:1184px;margin:0 auto;padding:16px 48px 56px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+<div style="flex:999 1 560px;min-width:0">
+<h2 style="margin:0 0 16px;font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:26px">Últimos decretos supremos</h2>
+<div style="display:flex;flex-direction:column;gap:14px">
+<sc-for list="{{items}}" as="item" hint-placeholder-count="6">
+<a href="Decreto.dc.html" style="display:block;text-decoration:none;color:inherit;background:#FFFFFF;border:1px solid #DDD8CB;border-radius:12px;padding:20px 24px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+<span style="font-size:12px;font-weight:600;color:#0B5C63;background:#E3F0F0;padding:4px 10px;border-radius:999px">Decreto Supremo</span>
+<strong style="font-family:'Source Serif 4',Georgia,serif;font-size:21px">N.º {{item.num}}</strong>
+<span style="font-size:14px;color:#55606B">{{item.date}}</span>
+<sc-if value="{{item.pending}}" hint-placeholder-val="{{ false }}">
+<span style="margin-left:auto;font-size:12px;font-weight:600;color:#7A4B00;background:#FFF1D6;padding:4px 10px;border-radius:999px">Ficha pendiente de verificación</span>
+</sc-if>
+<sc-if value="{{item.ready}}" hint-placeholder-val="{{ true }}">
+<span style="margin-left:auto;font-size:12px;font-weight:600;color:#0B5C63;border:1px solid #0B5C63;padding:3px 10px;border-radius:999px">Ficha verificada</span>
+</sc-if>
+</div>
+<p style="margin:12px 0 14px;font-size:16px;line-height:1.55;color:#2A3440">{{item.summary}}</p>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#55606B">
+<span>{{item.relLabel}}</span>
+<span style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#0B5C63;background:#E3F0F0;padding:3px 8px;border-radius:6px">{{item.rel}}</span>
+</div>
+</a>
+</sc-for>
+</div>
+</div>
+
+<aside style="flex:1 1 300px;max-width:360px;display:flex;flex-direction:column;gap:16px">
+<div style="background:#FFFFFF;border:1px solid #DDD8CB;border-radius:12px;padding:22px">
+<h3 style="margin:0 0 14px;font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:19px">Cómo leer cada ficha</h3>
+<div style="display:flex;flex-direction:column;gap:14px;font-size:14.5px;line-height:1.5">
+<div style="display:flex;gap:12px"><span style="flex:none;width:10px;height:10px;margin-top:6px;background:#0B5C63;border-radius:2px"></span><span><strong>Lo que dice el texto.</strong> Cada punto cita el artículo y el fragmento literal.</span></div>
+<div style="display:flex;gap:12px"><span style="flex:none;width:10px;height:10px;margin-top:6px;background:#B7791F;border-radius:2px"></span><span><strong>Lo que podría ocurrir.</strong> Siempre como supuesto condicional, nunca como predicción.</span></div>
+<div style="display:flex;gap:12px"><span style="flex:none;width:10px;height:10px;margin-top:6px;background:#8A8574;border-radius:2px"></span><span><strong>Lo que el texto no permite saber.</strong> Lo que depende de reglamentos u otras decisiones.</span></div>
+</div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #DDD8CB;border-radius:12px;padding:22px">
+<h3 style="margin:0 0 10px;font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:19px">Decretos presidenciales</h3>
+<p style="margin:0 0 12px;font-size:14.5px;line-height:1.5;color:#2A3440">Entre el 24 de noviembre y el 2 de diciembre se publicaron 7 designaciones de ministros interinos (5781 a 5787). No llevan análisis de IA.</p>
+<a href="#" style="display:inline-block;padding:10px 0;font-size:14.5px;font-weight:600">Ver designaciones</a>
+</div>
+</aside>
+</div>
+
+<div id="acerca" style="border-top:1px solid #DDD8CB;padding:28px 48px;font-size:13.5px;line-height:1.6;color:#55606B;background:#FFFFFF">
+Fuente: gacetaoficialdebolivia.gob.bo. El análisis lo genera una IA y se verifica automáticamente contra el texto del decreto. No es asesoría legal ni un sitio oficial.
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1850}}'>
+class Component extends DCLogic {
+renderVals() {
+return { items: [
+{ num: '5780', date: '19 nov 2026', summary: 'Modifica el Artículo 18 del Decreto Supremo N.º 789, de 5 de febrero de 2011, que ya había sido modificado por el DS 2739 de 2016.', relLabel: 'Modifica:', rel: 'DS 789 · Art. 18', ready: true, pending: false },
+{ num: '5779', date: '19 nov 2026', summary: 'En el marco del programa «Tranca Cero», modifica el DS 5595 para agilizar la desregulación, la simplificación administrativa y la optimización normativa.', relLabel: 'Modifica:', rel: 'DS 5595', ready: false, pending: true },
+{ num: '5778', date: '19 nov 2026', summary: 'Amplía el período transitorio de los precios de los derivados del petróleo y del petróleo crudo, modificando una disposición del DS 5652.', relLabel: 'Modifica:', rel: 'DS 5652 · Disposición Adicional Quinta', ready: true, pending: false },
+{ num: '5777', date: '19 nov 2026', summary: 'Autoriza suscribir un convenio de préstamo con el Banco Mundial (BIRF) para financiamiento de políticas de desarrollo, y dispone transferir los recursos a la Cuenta Única del Tesoro.', relLabel: 'Convenio:', rel: 'K0830-BO', ready: true, pending: false },
+{ num: '5776', date: '16 nov 2026', summary: 'Modifica el DS 2055, de 2014, con la finalidad de promover el acceso al crédito productivo y fortalecer las unidades productivas.', relLabel: 'Modifica:', rel: 'DS 2055', ready: true, pending: false },
+{ num: '5775', date: '16 nov 2026', summary: 'Establece, de forma excepcional, el ajuste de precios de materiales, maquinaria y diésel en contratos de obra pública, anticipos adicionales y mayor monto para supervisión técnica.', relLabel: 'Tema:', rel: 'Obra pública', ready: true, pending: false }
+] };
+}
+}
+</script>
+</body>
+</html>
