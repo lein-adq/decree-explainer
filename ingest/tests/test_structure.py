@@ -89,3 +89,29 @@ def test_full_decree_with_titles_keeps_every_article():
     assert "TÍTULO II" not in arts["art-4"].text
     assert "DISPOSICIONES COMPLEMENTARIAS" not in arts["art-86"].text
     assert "DECRETO SUPREMO Nº 690" not in arts["disp-transitoria-octava"].text
+
+
+def test_several_considerando_sections_become_one_block():
+    # Seen in the live backfill: DS 5503 and DS 5538 repeat "CONSIDERANDO:" before each group of reasons.
+    text = "\n".join([
+        "CONSIDERANDO:", "Que el primer motivo.",
+        "CONSIDERANDO:", "Que el segundo motivo.",
+        "EN CONSEJO DE MINISTROS,", "DECRETA:",
+        "ARTÍCULO ÚNICO.- Se aprueba.",
+    ])
+    arts = parse_structure(text)
+    assert [a.key for a in arts] == ["considerando", "art-unico"]
+    assert "Que el primer motivo." in arts[0].text and "Que el segundo motivo." in arts[0].text
+
+
+def test_repeated_article_number_gets_a_unique_key():
+    # An annex can restart its numbering; the article keys must stay unique per decree.
+    text = "\n".join([
+        "DECRETA:",
+        "ARTÍCULO 1.- (OBJETO). Se aprueba el reglamento anexo.",
+        "ANEXO", "REGLAMENTO",
+        "ARTÍCULO 1.- (OBJETO). El presente reglamento regula.",
+    ])
+    keys = [a.key for a in parse_structure(text)]
+    assert len(keys) == len(set(keys)) == 2
+    assert keys[0] == "art-1"

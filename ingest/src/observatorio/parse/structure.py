@@ -71,8 +71,11 @@ def parse_structure(text: str) -> list[Article]:
         if SIGNATURE_RE.match(line):
             break
         if CONSIDERANDO_RE.match(line):
-            current = _Block("considerando", "considerando", "", None, "")
-            blocks.append(current)
+            # Some decrees repeat "CONSIDERANDO:" before each group of reasons: keep them as one block.
+            current = next((b for b in blocks if b.kind == "considerando"), None)
+            if current is None:
+                current = _Block("considerando", "considerando", "", None, "")
+                blocks.append(current)
             continue
         if DECRETA_RE.match(line):
             current = None
@@ -105,4 +108,14 @@ def parse_structure(text: str) -> list[Article]:
         if current:
             current.lines.append(line)
             quote_depth = max(0, _quote_delta(line))
+    _make_keys_unique(blocks)
     return [b.to_article(n) for n, b in enumerate(blocks)]
+
+
+def _make_keys_unique(blocks: list[_Block]) -> None:
+    """An annex can restart its numbering; later repeats get -2, -3... so keys stay unique per decree."""
+    seen: dict[str, int] = {}
+    for b in blocks:
+        seen[b.key] = seen.get(b.key, 0) + 1
+        if seen[b.key] > 1:
+            b.key = f"{b.key}-{seen[b.key]}"
