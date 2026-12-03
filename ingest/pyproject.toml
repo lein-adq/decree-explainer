@@ -27,3 +27,6 @@ packages = ["src/observatorio"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"prompts" = "observatorio/analysis/prompts"
