@@ -1,8 +1,13 @@
 import os
 import uuid
+from pathlib import Path
 
 import psycopg
 import pytest
+
+_LOCAL_TESSDATA = Path(__file__).resolve().parents[2] / ".tessdata"
+if (_LOCAL_TESSDATA / "spa.traineddata").exists() and "TESSDATA_PREFIX" not in os.environ:
+    os.environ["TESSDATA_PREFIX"] = str(_LOCAL_TESSDATA)
 
 TEST_DSN = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://postgres:postgres@localhost:5433/observatorio"
