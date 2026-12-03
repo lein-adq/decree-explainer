@@ -10,7 +10,7 @@ import httpx
 
 from observatorio.db.repo import Repo
 from observatorio.gaceta.client import GacetaClient
-from observatorio.llm import AnthropicLLM
+from observatorio.llm import WorkersAILLM
 from observatorio.pipeline import run_backfill, run_daily, status
 from observatorio.resolve.sources import GacetaSearchSource, LexivoxSource
 
@@ -48,7 +48,7 @@ def _deps(dry_run: bool) -> dict:
     return {
         "client": client,
         "repo": _repo(),
-        "llm": None if dry_run else AnthropicLLM(),
+        "llm": None if dry_run else WorkersAILLM(),
         "sources": [GacetaSearchSource(client), LexivoxSource(lexivox)],
         "dry_run": dry_run,
     }

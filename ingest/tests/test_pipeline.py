@@ -5,7 +5,7 @@ import pytest
 from listing_builder import listing_html, make_entry
 from observatorio.extract.text import extract_text
 from observatorio.gaceta.client import SourceUnavailable
-from observatorio.llm import LLMError
+from observatorio.llm import LLMError, QuotaExhausted
 from observatorio.parse.structure import parse_structure
 from observatorio.pipeline import process_entry, run_backfill, run_daily, status
 
@@ -37,14 +37,19 @@ class FakeClient:
 class ScriptedLLM:
     model = "fake-model"
 
-    def __init__(self, fail=False):
+    def __init__(self, fail=False, quota_after=None):
         self.fail = fail
+        self.quota_after = quota_after  # number of successful calls before the daily quota runs out
+        self.calls = 0
         self.ficha_calls = 0
         self.verify_calls = 0
 
     def complete_json(self, *, system, user, schema, max_tokens=4096):
         if self.fail:
             raise LLMError("boom")
+        if self.quota_after is not None and self.calls >= self.quota_after:
+            raise QuotaExhausted("4006: daily free allocation used up")
+        self.calls += 1
         if "verdicts" in schema["properties"]:
             self.verify_calls += 1
             return {"verdicts": []}
@@ -211,3 +216,18 @@ def test_daily_on_empty_archive_stops_early_instead_of_walking_whole_listing(rep
     assert len(client.pages_requested) <= 5
     assert table(repo, "select * from norms") == [] and client.pdf_calls == []
     assert "backfill" in capsys.readouterr().err
+
+
+def test_daily_ai_quota_used_up_leaves_remaining_ds_for_tomorrow_and_exits_0(repo, capsys):
+    ds1, ds2, ds3 = make_entry(50), make_entry(51), make_entry(52)
+    dp = make_entry(53, kind="DP")
+    llm = ScriptedLLM(quota_after=4)  # the first DS: three reference checks and one ficha
+    code = run(run_daily, FakeClient([ds1, ds2, ds3, dp]), repo, llm=llm)
+    assert code == 0
+    states = {r["number"]: r["text_status"] for r in table(repo, "select number, text_status from norms")}
+    assert states == {50: "ok", 51: "pending", 52: "pending", 53: "ok"}
+    assert llm.calls == 4  # no AI call is attempted for 52 once the quota is known to be gone
+    assert "cuota" in capsys.readouterr().out.lower()
+    # the next day, with fresh quota, the two pending DS are picked up again
+    assert run(run_daily, FakeClient([ds1, ds2, ds3, dp]), repo) == 0
+    assert {r["text_status"] for r in table(repo, "select text_status from norms")} == {"ok"}

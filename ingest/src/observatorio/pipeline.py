@@ -13,7 +13,7 @@ from observatorio.analysis.validate import load_blocklist, validate_ficha
 from observatorio.db.repo import Repo
 from observatorio.extract.text import UnreadablePdf, extract_text
 from observatorio.gaceta.discover import DiscoveryError, discover
-from observatorio.llm import LLM
+from observatorio.llm import LLM, QuotaExhausted
 from observatorio.models import ListingEntry
 from observatorio.parse.references import extract_references
 from observatorio.parse.structure import parse_structure
@@ -81,10 +81,20 @@ def process_entry(entry: ListingEntry, *, client, repo: Repo, llm: LLM, sources:
 
 def _process_all(entries: list[ListingEntry], **deps) -> int:
     code = 0
+    quota_out = False
     for entry in sorted(entries, key=lambda e: (e.number, e.gaceta_id)):  # oldest first
+        if quota_out and entry.kind == "DS":
+            # Saved as a listing row only, so discovery treats it as known and the next run retries it.
+            if not _is_complete(deps["repo"].norm_state(entry.gaceta_id)):
+                deps["repo"].upsert_norm(entry)
+            continue
         try:
             process_entry(entry, **deps)
             print(f"ok {entry.kind} {entry.number}")
+        except QuotaExhausted:
+            quota_out = True
+            print(f"Cuota diaria de IA agotada en {entry.kind} {entry.number}: "
+                  "los decretos supremos restantes quedan para la próxima ejecución.")
         except Exception as exc:  # one bad norm must not stop the others
             code = 1
             print(f"FALLO {entry.kind} {entry.number}: {type(exc).__name__}: {exc}", file=sys.stderr)

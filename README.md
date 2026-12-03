@@ -27,8 +27,9 @@ Para el OCR hace falta Tesseract con el idioma `spa` (`brew install tesseract te
 |---|---|---|
 | `DATABASE_URL` | `.env` local; secreto del repositorio | Escritura de la ingesta (Neon, rol propietario). |
 | `DATABASE_URL_READONLY` | `.env` local; Vercel | Lectura de la web (rol `web_readonly`). |
-| `ANTHROPIC_API_KEY` | `.env` local; secreto del repositorio | Fichas y verificación de referencias (lo único de pago). |
-| `ANALYSIS_MODEL` | variable del repositorio | Modelo de Claude (por defecto `claude-sonnet-5-5`). |
+| `CLOUDFLARE_ACCOUNT_ID` | `.env` local; secreto del repositorio | Cuenta de Cloudflare para Workers AI (fichas y verificación de referencias). |
+| `CLOUDFLARE_API_TOKEN` | `.env` local; secreto del repositorio | Token de API con el permiso *Workers AI: Read* (plantilla «Workers AI» del panel). |
+| `ANALYSIS_MODEL` | variable del repositorio | Modelo de Workers AI (por defecto `@cf/google/gemma-4-26b-a4b-it`). Tiene que estar disponible en el plan gratuito. |
 | `CONTACT_URL` | variable del repositorio | Se añade al User-Agent `ObservatorioDecretosBot/1.0 (+URL)`. Una URL de contacto del proyecto, no un correo personal. |
 | `DB_SIZE_LIMIT_MB` | variable del repositorio | Tope de la base para el aviso de `status` (por defecto 1024, el de Neon Free). |
 | `NEXT_PUBLIC_SITE_URL` | Vercel | URL pública del sitio. |
@@ -86,7 +87,7 @@ Editar `ingest/src/observatorio/analysis/neutrality_terms.txt` (un término por 
 
 ### Despliegue (planes gratuitos)
 
-1. **GitHub:** el repositorio debe ser público. Secretos `DATABASE_URL` y `ANTHROPIC_API_KEY`; variables `ANALYSIS_MODEL`, `CONTACT_URL`, `DB_SIZE_LIMIT_MB`.
+1. **GitHub:** el repositorio debe ser público. Secretos `DATABASE_URL`, `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`; variables `ANALYSIS_MODEL`, `CONTACT_URL`, `DB_SIZE_LIMIT_MB`.
 2. **Neon Free:** crear el proyecto (región cercana: `aws-sa-east-1`), habilitar `create extension vector;`, aplicar el esquema con `python -m observatorio status` y crear el rol de la web:
 
    ```sql
@@ -108,7 +109,7 @@ Límites verificados el 2026-12-03 (spec, sección 7); revisarlos antes de cada 
 | GitHub Actions | Gratis y sin límite de minutos solo en repositorios públicos. |
 | Neon Free | 1 GB por proyecto (tope duro: al llenarse fallan las escrituras), 100 horas de cómputo al mes, escala a cero. |
 | Vercel Hobby | Solo uso personal y no comercial (sin anuncios ni cobros). Si se supera un límite, la función se pausa hasta 30 días. |
-| API de Claude | De pago: unas 165 fichas en la carga inicial y pocas por día. |
+| Cloudflare Workers AI (Free) | 10.000 neuronas al día, se reinician a las 00:00 UTC. Con Gemma 4 26B alcanza para unas 50 llamadas grandes al día: la carga inicial (unas 165 fichas) se reparte en varios días sola, porque al agotarse la cuota los decretos supremos restantes quedan pendientes y la ejecución siguiente los retoma. |
 
 **Si `status` avisa «AVISO: base al N % del límite»** (pasa el 80 %): medir qué ocupa más (`select relname, pg_size_pretty(pg_total_relation_size(oid)) from pg_class order by pg_total_relation_size(oid) desc limit 10;`). Lo primero que se puede recortar es `norm_texts.raw_text` (se puede volver a extraer del PDF) y `cited_norms.text` (se vuelve a descargar bajo demanda). Si aun así no alcanza, decidir entre pasar a un plan de pago o mover parte del archivo; no dejar que llegue al 100 %, porque Neon rechaza las escrituras.
 

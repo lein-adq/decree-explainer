@@ -14,7 +14,8 @@ jobs:
     timeout-minutes: 90
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       ANALYSIS_MODEL: ${{ vars.ANALYSIS_MODEL }}
       CONTACT_URL: ${{ vars.CONTACT_URL }}
       DB_SIZE_LIMIT_MB: ${{ vars.DB_SIZE_LIMIT_MB }}
@@ -29,6 +30,7 @@ jobs:
           cache-dependency-path: ingest/pyproject.toml
       - run: pip install ./ingest
       # Exit code 1 (any norm failed, or discovery failed) fails the job; GitHub emails the repo owner.
+      # Running out of the free daily AI quota is not a failure: the remaining DS wait for the next run.
       - name: Ingesta diaria
         run: python -m observatorio daily
       - name: Estado y reverificación de fichas

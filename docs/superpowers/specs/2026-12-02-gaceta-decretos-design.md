@@ -206,8 +206,8 @@ conclusión se base en evidencia y no en la apariencia.
 
 ## 7. Decisiones del constructor (se pueden cambiar)
 
-**Regla de costo:** todo corre en planes gratuitos. El único gasto es la API de
-Claude (unas 280 fichas una vez y luego pocas por día). Límites verificados el
+**Regla de costo:** todo corre en planes gratuitos, también la IA (Cloudflare
+Workers AI, 10.000 neuronas al día; cambio del 2026-12-03). Límites verificados el
 2026-12-03; los planes gratuitos cambian, así que se revisan antes de cada capa.
 
 | Pieza | Servicio (plan gratuito) | Límite que importa |
@@ -215,11 +215,13 @@ Claude (unas 280 fichas una vez y luego pocas por día). Límites verificados el
 | Ingesta diaria, embeddings y clustering (Python, OCR, HDBSCAN) | GitHub Actions, **repositorio público** | Runners estándar gratis y sin límite de minutos solo en repos públicos; un repo privado consume minutos medidos. |
 | Postgres + pgvector | Neon Free | 1 GB por proyecto (tope duro: al llenarse fallan las escrituras), 100 horas de cómputo al mes por proyecto, escala a cero. |
 | Web, chat RAG y servidor MCP | Next.js en Vercel Hobby (el chat y el MCP, como funciones de la misma app) | Solo uso personal y no comercial: sin anuncios ni cobros. Si se supera un límite, esa función se pausa hasta 30 días. |
-| Fichas y verificación de referencias | API de Claude (de pago) | Opcional: Cloudflare AI Gateway delante, gratis, para registro, caché y límite de peticiones. |
+| Fichas y verificación de referencias | Cloudflare Workers AI (plan Free), modelo `@cf/google/gemma-4-26b-a4b-it` | 10.000 neuronas al día (unas 50 llamadas grandes con ese modelo). Al agotarse, los decretos supremos restantes esperan a la ejecución siguiente. Algunos modelos grandes exigen el plan de pago. |
 | Embeddings | Modelo abierto en el runner (384 dimensiones) | Sin costo de API; se guardan como `halfvec` para ahorrar espacio. |
 
 - Python para la ingesta; Next.js para la web.
-- Claude como modelo de las fichas, con salida estructurada.
+- Un modelo abierto de Workers AI para las fichas, con salida JSON por esquema
+  (modo JSON). Es más débil que un modelo de pago: la validación contra el texto
+  sigue siendo el filtro, y una ficha que no pasa queda pendiente, no se publica.
 - Presidenciales sin IA (son designaciones, sin valor analítico).
 - Pedidos a la Gaceta: espaciados y con User-Agent identificable.
 - **Respaldo si la Gaceta bloquea a GitHub Actions:** un runner propio en una VM
