@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import re
+import time
 import warnings
 from dataclasses import dataclass
 from datetime import date
-from typing import Literal, Protocol
+from typing import Callable, Literal, Protocol
 
 import httpx
 from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
@@ -107,14 +108,26 @@ class GacetaSearchSource:
 class LexivoxSource:
     BASE = "https://www.lexivox.org/norms"
 
-    def __init__(self, http: httpx.Client):
+    def __init__(self, http: httpx.Client, *, min_interval_s: float = 2.0,
+                 clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep):
         self.http = http
+        self.min_interval_s = min_interval_s
+        self.clock, self.sleep = clock, sleep
+        self._last: float | None = None
+
+    def _wait_turn(self) -> None:
+        if self._last is not None:
+            wait = self.min_interval_s - (self.clock() - self._last)
+            if wait > 0:
+                self.sleep(wait)
+        self._last = self.clock()
 
     def fetch(self, kind: str, number: str, date: date | None) -> FetchedNorm | None:
         code = LEXIVOX_CODES.get(kind)
         if not code or not number:
             return None
         url = f"{self.BASE}/BO-{code}-{number}.html"
+        self._wait_turn()
         response = self.http.get(url)
         if response.status_code != 200:
             return None

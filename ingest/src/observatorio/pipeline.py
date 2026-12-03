@@ -12,7 +12,7 @@ from observatorio.analysis.schema import Ficha
 from observatorio.analysis.validate import load_blocklist, validate_ficha
 from observatorio.db.repo import Repo
 from observatorio.extract.text import UnreadablePdf, extract_text
-from observatorio.gaceta.discover import discover
+from observatorio.gaceta.discover import DiscoveryError, discover
 from observatorio.llm import LLM
 from observatorio.models import ListingEntry
 from observatorio.parse.references import extract_references
@@ -20,6 +20,12 @@ from observatorio.parse.structure import parse_structure
 from observatorio.parse.verify_references import verify_references
 from observatorio.resolve.resolver import resolve
 from observatorio.resolve.sources import NormSource
+
+
+# Daily sees a few new norms per day; 4 listing pages (200 norms) covers weeks of downtime.
+# More than that means the archive is empty or far behind: that is a backfill, not a daily run,
+# and walking the whole listing (~28,000 norms) would call the AI for every decree.
+DAILY_MAX_PAGES = 4
 
 
 def _is_complete(state: dict | None) -> bool:
@@ -89,6 +95,10 @@ def _process_all(entries: list[ListingEntry], **deps) -> int:
 def _discover(client, **kw) -> list[ListingEntry] | None:
     try:
         return discover(client, **kw)
+    except DiscoveryError as exc:
+        print(f"FALLO descubrimiento: {exc}. Si el archivo está vacío o muy atrasado, use "
+              f"`python -m observatorio backfill --from-number N`.", file=sys.stderr)
+        return None
     except Exception as exc:
         print(f"FALLO descubrimiento: {type(exc).__name__}: {exc}", file=sys.stderr)
         return None
@@ -102,7 +112,7 @@ def _print_dry_run(entries: list[ListingEntry]) -> int:
 
 
 def run_daily(*, client, repo: Repo, llm: LLM, sources: list[NormSource], dry_run: bool = False) -> int:
-    found = _discover(client, known_ids=repo.known_gaceta_ids())
+    found = _discover(client, known_ids=repo.known_gaceta_ids(), max_pages=DAILY_MAX_PAGES)
     if found is None:
         return 1
     if dry_run:

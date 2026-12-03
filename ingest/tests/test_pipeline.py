@@ -191,3 +191,23 @@ def test_status_warns_above_80_percent_of_db_size_limit(repo, capsys, monkeypatc
     monkeypatch.setenv("DB_SIZE_LIMIT_MB", "1000000")
     status(repo)
     assert "AVISO" not in capsys.readouterr().out
+
+
+class ManyPagesClient(FakeClient):
+    """A listing with many pages, as the real Gaceta has (~566 pages)."""
+
+    def __init__(self):
+        super().__init__([])
+        self.pages_requested: list[int] = []
+
+    def listing_page(self, page):
+        self.pages_requested.append(page)
+        return listing_html([make_entry(100_000 - page * 10 - i) for i in range(10)], page, 500)
+
+
+def test_daily_on_empty_archive_stops_early_instead_of_walking_whole_listing(repo, capsys):
+    client = ManyPagesClient()
+    assert run(run_daily, client, repo, llm=ScriptedLLM(fail=True)) == 1
+    assert len(client.pages_requested) <= 5
+    assert table(repo, "select * from norms") == [] and client.pdf_calls == []
+    assert "backfill" in capsys.readouterr().err

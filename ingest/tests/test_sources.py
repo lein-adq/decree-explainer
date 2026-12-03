@@ -95,3 +95,18 @@ def test_lexivox_unsupported_kind_makes_no_request():
     def boom(request):
         raise AssertionError("no request expected")
     assert LexivoxSource(httpx.Client(transport=httpx.MockTransport(boom))).fetch("CPE", "", None) is None
+
+
+def test_lexivox_requests_are_spaced_like_the_gaceta_client():
+    now = [100.0]
+    slept: list[float] = []
+
+    def sleep(s):
+        slept.append(s)
+        now[0] += s
+
+    src = LexivoxSource(lexivox({}), min_interval_s=2.0, clock=lambda: now[0], sleep=sleep)
+    src.fetch("DS", "1", None)
+    now[0] += 0.5
+    src.fetch("DS", "2", None)
+    assert slept == [1.5]
