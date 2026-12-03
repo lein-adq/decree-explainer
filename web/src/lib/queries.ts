@@ -61,7 +61,12 @@ export async function getLatestNorms(opts: { kind?: Kind; limit: number }): Prom
   return rows.map(toSummary);
 }
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** 'YYYY-MM-DD' that is a real calendar date, else null. */
+export function validDate(v: string | undefined | null): string | null {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null;
+}
 
 export async function searchNorms(opts: {
   q?: string;
@@ -72,8 +77,8 @@ export async function searchNorms(opts: {
 }): Promise<{ items: NormSummary[]; total: number; pageSize: typeof PAGE_SIZE }> {
   const q = (opts.q ?? "").trim().slice(0, 200);
   const digits = /^\d{1,7}$/.test(q) ? Number(q) : null;
-  const from = opts.from && ISO_DATE.test(opts.from) ? opts.from : null;
-  const to = opts.to && ISO_DATE.test(opts.to) ? opts.to : null;
+  const from = validDate(opts.from);
+  const to = validDate(opts.to);
   const page = Number.isInteger(opts.page) && opts.page > 0 ? opts.page : 1;
   // websearch_to_tsquery never raises on user syntax (&, |, !, parentheses...).
   const where = `

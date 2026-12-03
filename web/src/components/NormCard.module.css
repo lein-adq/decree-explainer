@@ -1,0 +1,7 @@
+.card { display: block; text-decoration: none; color: inherit; }
+.card:hover { border-color: var(--teal); color: inherit; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.number { font-family: var(--font-serif); font-size: 21px; }
+.status { margin-left: auto; }
+.summary { margin: 12px 0 14px; font-size: 16px; line-height: 1.55; color: var(--ink-soft); }
+.rel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
