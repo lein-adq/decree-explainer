@@ -58,11 +58,16 @@ class AIFicha(Ficha):
     scenarios: list[_AIScenario]
 
 
-def ai_schema() -> dict:
+def ai_schema(article_keys: list[str] | None = None) -> dict:
+    """The ficha schema for the model. With article_keys, a citation can only name one of them."""
     schema = AIFicha.model_json_schema()
     schema["properties"].pop("changes", None)
     schema["required"] = [r for r in schema.get("required", []) if r != "changes"]
     schema.get("$defs", {}).pop("Change", None)
+    if article_keys:
+        for node in schema.get("$defs", {}).values():
+            if "article_key" in node.get("properties", {}):
+                node["properties"]["article_key"]["enum"] = list(article_keys)
     return schema
 
 
@@ -95,7 +100,7 @@ def _decree_message(entry: ListingEntry, articles: list[Article]) -> str:
 
 
 def generate_ficha(entry: ListingEntry, articles: list[Article], llm: LLM, *, max_attempts: int = 2) -> GenerationResult:
-    system, schema, blocklist = load_prompt(), ai_schema(), load_blocklist()
+    system, schema, blocklist = load_prompt(), ai_schema([a.key for a in articles]), load_blocklist()
     base = _decree_message(entry, articles)
     ficha: Ficha | None = None
     errors: list[str] = []

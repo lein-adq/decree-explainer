@@ -87,3 +87,13 @@ def test_ai_schema_closes_every_object_for_structured_outputs():
 
     found = list(objects(ai_schema()))
     assert found and all(o.get("additionalProperties") is False for o in found)
+
+
+def test_schema_limits_article_key_to_this_decrees_keys():
+    # Seen in the backfill: most pendiente fichas cited keys like 'ARTÍCULO ÚNICO' or articles that do not exist.
+    llm = FakeLLM([ficha_json()])
+    generate_ficha(ENTRY, ARTS, llm)
+    (call,) = llm.calls
+    keys = [node["properties"]["article_key"] for node in call["schema"]["$defs"].values()
+            if "article_key" in node.get("properties", {})]
+    assert keys and all(k.get("enum") == ["considerando", "art-1"] for k in keys)
