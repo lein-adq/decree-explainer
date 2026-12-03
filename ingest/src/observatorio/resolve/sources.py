@@ -126,14 +126,24 @@ class LexivoxSource:
                 self.sleep(wait)
         self._last = self.clock()
 
+    def _get(self, url: str) -> httpx.Response | None:
+        """One retry on a dropped connection; still unreachable means this source has nothing to offer now."""
+        for attempt in (1, 2):
+            self._wait_turn()
+            try:
+                return self.http.get(url)
+            except httpx.TransportError:
+                if attempt == 1:
+                    self.sleep(5)
+        return None
+
     def fetch(self, kind: str, number: str, date: date | None) -> FetchedNorm | None:
         code = LEXIVOX_CODES.get(kind)
         if not code or not number:
             return None
         url = f"{self.BASE}/BO-{code}-{number}.html"
-        self._wait_turn()
-        response = self.http.get(url)
-        if response.status_code != 200:
+        response = self._get(url)
+        if response is None or response.status_code != 200:
             return None
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", XMLParsedAsHTMLWarning)  # Lexivox serves XHTML

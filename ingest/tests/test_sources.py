@@ -126,3 +126,28 @@ def test_gaceta_source_server_error_on_pdf_still_raises():
                         "/normas/descargarNrms/138993": httpx.Response(503)})
     with pytest.raises(SourceUnavailable):
         GacetaSearchSource(client).fetch("DS", "789", None)
+
+
+def flaky_lexivox(failures: int) -> tuple[httpx.Client, list[str]]:
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.path)
+        if len(seen) <= failures:
+            raise httpx.RemoteProtocolError("Server disconnected without sending a response.")
+        return httpx.Response(200, text=(FIXTURES / "lexivox_l789.html").read_text(encoding="utf-8"))
+    return httpx.Client(transport=httpx.MockTransport(handler)), seen
+
+
+def test_lexivox_dropped_connection_is_retried_once():
+    http, seen = flaky_lexivox(failures=1)
+    found = LexivoxSource(http, sleep=lambda s: None).fetch("LEY", "789", None)
+    assert found is not None and found.source == "lexivox"
+    assert len(seen) == 2
+
+
+def test_lexivox_unreachable_returns_none_instead_of_failing_the_decree():
+    # Seen in the live backfill: Lexivox dropped the connection while DS 5548 was resolving a cited norm.
+    http, seen = flaky_lexivox(failures=99)
+    assert LexivoxSource(http, sleep=lambda s: None).fetch("LEY", "789", None) is None
+    assert len(seen) == 2
