@@ -134,3 +134,13 @@ def test_invalid_json_raises_llm_error():
 def test_json_wrapped_in_a_code_fence_is_accepted():
     llm, _ = make_llm(lambda req, n: httpx.Response(200, json=completion('```json\n{"ok": true}\n```')))
     assert llm.complete_json(system="s", user="u", schema=SCHEMA) == {"ok": True}
+
+
+def test_workers_ai_request_timeout_is_retried():
+    # Seen in the backfill: HTTP 408 with code 3046 "Request timeout" on a ficha call.
+    def handler(req, n):
+        return cf_error(408, 3046, "AiError: Request timeout") if n == 1 else httpx.Response(200, json=completion('{"ok": true}'))
+
+    llm, seen = make_llm(handler)
+    assert llm.complete_json(system="s", user="u", schema=SCHEMA) == {"ok": True}
+    assert len(seen) == 2

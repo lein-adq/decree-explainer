@@ -31,7 +31,7 @@ class LLM(Protocol):
 class WorkersAILLM:
     """A Cloudflare Workers AI text model in JSON mode (response_format json_schema), over the REST API.
 
-    Connection errors, 429 and 5xx are retried once; the daily-allocation error (4006) is not.
+    Connection errors, 408, 429 and 5xx are retried once; the daily-allocation error (4006) is not.
     Truncated output, a refusal, or text that is not JSON becomes LLMError.
     """
 
@@ -104,7 +104,7 @@ class WorkersAILLM:
             errors = _errors(response)
             if any(code == QUOTA_CODE for code, _ in errors):
                 raise QuotaExhausted(_describe(response.status_code, errors))
-            if attempt == 1 and (response.status_code == 429 or response.status_code >= 500):
+            if attempt == 1 and (response.status_code in (408, 429) or response.status_code >= 500):
                 self._sleep(5)
                 continue
             raise LLMError(_describe(response.status_code, errors))
