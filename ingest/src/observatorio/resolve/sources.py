@@ -13,7 +13,7 @@ import httpx
 from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
 
 from observatorio.extract.text import UnreadablePdf, extract_text
-from observatorio.gaceta.client import GacetaClient
+from observatorio.gaceta.client import GacetaClient, SourceUnavailable
 from observatorio.gaceta.listing import MONTHS
 
 KIND_NAMES = {"ley": "LEY", "decreto supremo": "DS", "decreto presidencial": "DP", "decreto ley": "DL"}
@@ -101,6 +101,10 @@ class GacetaSearchSource:
             text = extract_text(self.client.pdf(hit.gaceta_id)).text
         except UnreadablePdf:
             return None
+        except SourceUnavailable as exc:
+            if exc.status == 404:  # listed in the search but without a PDF: try the next source
+                return None
+            raise
         return FetchedNorm(title=hit.title, text=text, source="gaceta",
                            url=f"{self.client.base_url}/normas/verGratis_gob/{hit.gaceta_id}")
 

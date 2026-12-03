@@ -110,3 +110,19 @@ def test_lexivox_requests_are_spaced_like_the_gaceta_client():
     now[0] += 0.5
     src.fetch("DS", "2", None)
     assert slept == [1.5]
+
+
+def test_gaceta_source_hit_whose_pdf_is_missing_returns_none():
+    # Seen in the live backfill: DS 5503 cites a norm whose search hit has no PDF (404).
+    client, seen = gaceta({"/normas/buscar/789": httpx.Response(200, text=SEARCH_789)})
+    assert GacetaSearchSource(client).fetch("DS", "789", None) is None
+    assert seen == ["/normas/buscar/789", "/normas/descargarNrms/138993"]
+
+
+def test_gaceta_source_server_error_on_pdf_still_raises():
+    from observatorio.gaceta.client import SourceUnavailable
+
+    client, _ = gaceta({"/normas/buscar/789": httpx.Response(200, text=SEARCH_789),
+                        "/normas/descargarNrms/138993": httpx.Response(503)})
+    with pytest.raises(SourceUnavailable):
+        GacetaSearchSource(client).fetch("DS", "789", None)
