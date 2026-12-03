@@ -109,7 +109,7 @@ Límites verificados el 2026-12-03 (spec, sección 7); revisarlos antes de cada 
 | GitHub Actions | Gratis y sin límite de minutos solo en repositorios públicos. |
 | Neon Free | 1 GB por proyecto (tope duro: al llenarse fallan las escrituras), 100 horas de cómputo al mes, escala a cero. |
 | Vercel Hobby | Solo uso personal y no comercial (sin anuncios ni cobros). Si se supera un límite, la función se pausa hasta 30 días. |
-| Cloudflare Workers AI (Free) | 10.000 neuronas al día, se reinician a las 00:00 UTC. Con Gemma 4 26B alcanza para unas 50 llamadas grandes al día: la carga inicial (unas 165 fichas) se reparte en varios días sola, porque al agotarse la cuota los decretos supremos restantes quedan pendientes y la ejecución siguiente los retoma. |
+| Cloudflare Workers AI (Free) | 10.000 neuronas al día, se reinician a las 00:00 UTC. Medido el 2026-12-03 con dos decretos reales: una ficha con Gemma 4 26B gasta unas 85 neuronas (con `glm-4.7-flash`, unas 160), así que alcanza para decenas de decretos al día. Si la carga inicial (unas 165 fichas) no cabe en un día, se reparte sola, porque al agotarse la cuota los decretos supremos restantes quedan pendientes y la ejecución siguiente los retoma. |
 
 **Si `status` avisa «AVISO: base al N % del límite»** (pasa el 80 %): medir qué ocupa más (`select relname, pg_size_pretty(pg_total_relation_size(oid)) from pg_class order by pg_total_relation_size(oid) desc limit 10;`). Lo primero que se puede recortar es `norm_texts.raw_text` (se puede volver a extraer del PDF) y `cited_norms.text` (se vuelve a descargar bajo demanda). Si aun así no alcanza, decidir entre pasar a un plan de pago o mover parte del archivo; no dejar que llegue al 100 %, porque Neon rechaza las escrituras.
 
