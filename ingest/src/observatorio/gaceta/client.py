@@ -68,6 +68,10 @@ class GacetaClient:
         path = "/normas/listadonor/11" if page == 1 else f"/normas/listadonor/11/page:{page}"
         return self._get(path).text
 
+    def search_number(self, number: str) -> str:
+        """Gaceta search by norm number (all kinds); /normas/busqueda?n=N redirects here."""
+        return self._get(f"/normas/buscar/{number}").text
+
     def pdf(self, gaceta_id: int) -> bytes:
         return self._get(f"/normas/descargarNrms/{gaceta_id}").content
 
