@@ -231,3 +231,33 @@ def test_daily_ai_quota_used_up_leaves_remaining_ds_for_tomorrow_and_exits_0(rep
     # the next day, with fresh quota, the two pending DS are picked up again
     assert run(run_daily, FakeClient([ds1, ds2, ds3, dp]), repo) == 0
     assert {r["text_status"] for r in table(repo, "select text_status from norms")} == {"ok"}
+
+
+def test_decree_published_twice_is_kept_once(repo):
+    # Seen in the Actions backfill: DS 5643 and DS 5753 appear twice in the Gaceta listing
+    # (regular edition and a special edition with the annexes), with different gaceta_ids.
+    first, again = make_entry(5643, gaceta_id=281262), make_entry(5643, gaceta_id=281267)
+    other = make_entry(5644)
+    client = FakeClient([first, again, other])
+    assert run(run_backfill, client, repo, from_number=5600) == 0
+    rows = table(repo, "select gaceta_id, number from norms order by number")
+    assert [(r["gaceta_id"], r["number"]) for r in rows] == [(281262, 5643), (other.gaceta_id, 5644)]
+    assert again.gaceta_id not in client.pdf_calls
+    # a later run that sees only the republication does not touch the stored decree
+    assert run(run_daily, FakeClient([again, first, other]), repo) == 0
+    assert len(table(repo, "select * from norms")) == 2
+
+
+def test_quota_out_run_keeps_going_when_a_skipped_listing_row_cannot_be_saved(repo, monkeypatch):
+    ds1, ds2, ds3, ds4 = make_entry(80), make_entry(81), make_entry(82), make_entry(83)
+    real = repo.upsert_norm
+
+    def flaky(entry):
+        if entry.number == 82:  # 81 uses up the quota; 82 and 83 are only saved as listing rows
+            raise RuntimeError("db hiccup")
+        real(entry)
+
+    monkeypatch.setattr(repo, "upsert_norm", flaky)
+    code = run(run_backfill, FakeClient([ds1, ds2, ds3, ds4]), repo, llm=ScriptedLLM(quota_after=4), from_number=80)
+    assert code == 1  # the failed save is reported...
+    assert {r["number"] for r in table(repo, "select number from norms")} == {80, 81, 83}  # ...and the run went on
