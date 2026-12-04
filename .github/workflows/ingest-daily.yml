@@ -1,0 +1,57 @@
+name: ingest-daily
+on:
+  schedule:
+    - cron: "0 11 * * *" # 07:00 en La Paz (UTC-4)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "daily: new norms and retries. backfill: every norm from from_number on (initial load)."
+        type: choice
+        options: [daily, backfill]
+        default: daily
+      from_number:
+        description: "backfill only: first decree number"
+        type: number
+        default: 5503
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    # A backfill can take hours (slow AI calls, 2 s between Gaceta requests); GitHub's limit is 6 h.
+    timeout-minutes: ${{ inputs.mode == 'backfill' && 350 || 90 }}
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ANALYSIS_MODEL: ${{ vars.ANALYSIS_MODEL }}
+      CONTACT_URL: ${{ vars.CONTACT_URL }}
+      DB_SIZE_LIMIT_MB: ${{ vars.DB_SIZE_LIMIT_MB }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: OCR (Tesseract, español)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ingest/pyproject.toml
+      - run: pip install ./ingest
+      # Exit code 1 (any norm failed, or discovery failed) fails the job; GitHub emails the repo owner.
+      # Running out of the free daily AI quota is not a failure: the remaining DS wait for the next run.
+      - name: Ingesta
+        env:
+          MODE: ${{ inputs.mode || 'daily' }}
+          FROM_NUMBER: ${{ inputs.from_number || 5503 }}
+        run: |
+          if [ "$MODE" = backfill ]; then
+            python -m observatorio backfill --from-number "$FROM_NUMBER"
+          else
+            python -m observatorio daily
+          fi
+      - name: Estado y reverificación de fichas
+        if: always()
+        run: python -m observatorio status --reverify

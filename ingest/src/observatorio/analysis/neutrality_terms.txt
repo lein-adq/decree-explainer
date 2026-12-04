@@ -1,0 +1,15 @@
+# Términos que la ficha no puede usar en texto libre (palabra completa, sin distinguir mayúsculas).
+# Valoraciones
+catastrófico
+catastrófica
+beneficioso
+beneficiosa
+perjudicial
+desastroso
+desastrosa
+injusto
+injusta
+# Marcas de probabilidad
+probablemente
+seguramente
+sin duda

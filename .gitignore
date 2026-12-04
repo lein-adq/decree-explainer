@@ -1,2 +1,13 @@
 .archify/
 .superpowers/
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.next/
+.tessdata/
+.env.*
+!.env.example
+.vercel
