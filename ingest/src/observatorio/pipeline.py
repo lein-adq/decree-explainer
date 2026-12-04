@@ -79,14 +79,32 @@ def process_entry(entry: ListingEntry, *, client, repo: Repo, llm: LLM, sources:
         repo.set_text_status(entry.gaceta_id, "ok")
 
 
+def _drop_republications(entries: list[ListingEntry], repo: Repo) -> list[ListingEntry]:
+    """The Gaceta sometimes lists a decree twice (regular edition and a special edition with the
+    annexes) under two gaceta_ids. Keep one per (kind, number): the stored one, else the first published."""
+    stored = repo.gaceta_ids_by_number()
+    kept: dict[tuple[str, int], ListingEntry] = {}
+    for e in sorted(entries, key=lambda e: e.gaceta_id):
+        key = (e.kind, e.number)
+        if key in stored and stored[key] != e.gaceta_id:
+            continue
+        kept.setdefault(key, e)
+    return list(kept.values())
+
+
 def _process_all(entries: list[ListingEntry], **deps) -> int:
     code = 0
     quota_out = False
+    entries = _drop_republications(entries, deps["repo"])
     for entry in sorted(entries, key=lambda e: (e.number, e.gaceta_id)):  # oldest first
         if quota_out and entry.kind == "DS":
             # Saved as a listing row only, so discovery treats it as known and the next run retries it.
-            if not _is_complete(deps["repo"].norm_state(entry.gaceta_id)):
-                deps["repo"].upsert_norm(entry)
+            try:
+                if not _is_complete(deps["repo"].norm_state(entry.gaceta_id)):
+                    deps["repo"].upsert_norm(entry)
+            except Exception as exc:
+                code = 1
+                print(f"FALLO {entry.kind} {entry.number}: {type(exc).__name__}: {exc}", file=sys.stderr)
             continue
         try:
             process_entry(entry, **deps)

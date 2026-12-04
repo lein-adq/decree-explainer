@@ -43,6 +43,12 @@ class Repo:
         with self._connect() as conn:
             return {r["gaceta_id"] for r in conn.execute("select gaceta_id from norms")}
 
+    def gaceta_ids_by_number(self) -> dict[tuple[str, int], int]:
+        """(kind, number) -> gaceta_id of every stored norm."""
+        with self._connect() as conn:
+            return {(r["kind"], r["number"]): r["gaceta_id"]
+                    for r in conn.execute("select kind, number, gaceta_id from norms")}
+
     def upsert_norm(self, e: ListingEntry) -> None:
         with self._connect() as conn:
             conn.execute(
