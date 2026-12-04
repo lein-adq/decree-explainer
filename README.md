@@ -52,6 +52,7 @@ Cada norma se guarda en una transacción. Una norma que falla queda en `text_sta
 1. Aplicar el esquema una vez: `python -m observatorio status` (cualquier comando lo aplica; es idempotente).
 2. `backfill --from-number 5503 --dry-run` y comparar el total con el listado de la Gaceta.
 3. `backfill --from-number 5503`. Si sale con código 1, revisar los `FALLO …` en la salida de error y relanzar: solo se reprocesan las normas incompletas.
+   Conviene lanzarlo en GitHub y no en una laptop, que al suspenderse congela las llamadas: Actions → `ingest-daily` → *Run workflow* con `mode = backfill` (hasta 6 h). Si la cuota diaria de IA se agota, relanzarlo al día siguiente.
 4. `status --reverify` debe salir con 0.
 
 ### Relanzar un día fallido

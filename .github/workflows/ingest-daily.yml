@@ -3,6 +3,16 @@ on:
   schedule:
     - cron: "0 11 * * *" # 07:00 en La Paz (UTC-4)
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "daily: new norms and retries. backfill: every norm from from_number on (initial load)."
+        type: choice
+        options: [daily, backfill]
+        default: daily
+      from_number:
+        description: "backfill only: first decree number"
+        type: number
+        default: 5503
 
 concurrency:
   group: ingest
@@ -11,7 +21,8 @@ concurrency:
 jobs:
   daily:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # A backfill can take hours (slow AI calls, 2 s between Gaceta requests); GitHub's limit is 6 h.
+    timeout-minutes: ${{ inputs.mode == 'backfill' && 350 || 90 }}
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -31,8 +42,16 @@ jobs:
       - run: pip install ./ingest
       # Exit code 1 (any norm failed, or discovery failed) fails the job; GitHub emails the repo owner.
       # Running out of the free daily AI quota is not a failure: the remaining DS wait for the next run.
-      - name: Ingesta diaria
-        run: python -m observatorio daily
+      - name: Ingesta
+        env:
+          MODE: ${{ inputs.mode || 'daily' }}
+          FROM_NUMBER: ${{ inputs.from_number || 5503 }}
+        run: |
+          if [ "$MODE" = backfill ]; then
+            python -m observatorio backfill --from-number "$FROM_NUMBER"
+          else
+            python -m observatorio daily
+          fi
       - name: Estado y reverificación de fichas
         if: always()
         run: python -m observatorio status --reverify
